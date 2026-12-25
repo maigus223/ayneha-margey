@@ -268,7 +268,7 @@ private val LATIN_VARIANTS = mapOf(
 )
 private fun latinRow(letters: String) = letters.map { c -> lk(c.toString(), *(LATIN_VARIANTS[c.toString()] ?: emptyList()).toTypedArray()) }
 
-/** AZERTY pour le français (et l'AYNEHA), QWERTY pour l'anglais. */
+/** AZERTY pour le français (et AYNEHA), QWERTY pour l'anglais. */
 private fun latinRows(): List<List<AyKey>> = if (com.maigus.margey.text.Lang.current == com.maigus.margey.text.Lang.EN)
     listOf(latinRow("qwertyuiop"), latinRow("asdfghjkl"), latinRow("zxcvbnm"))
 else listOf(latinRow("azertyuiop"), latinRow("qsdfghjklm"), latinRow("wxcvbn"))

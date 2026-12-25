@@ -151,7 +151,8 @@ object VoiceUi {
 
     fun start(ctx: android.content.Context, maxMs: Long, onVoice: (String) -> Unit): Boolean {
         if (session != null) return false
-        val rec = VoiceRecorder(ctx)
+        // Un long vocal est un peu plus compressé : 60 secondes tiennent dans moins de 110 Ko
+        val rec = VoiceRecorder(ctx, bitRate = if (maxMs > 40_000L) 13_000 else 20_000)
         if (rec.start() == null) return false
         val s = Session(rec, maxMs, onVoice)
         session = s
@@ -221,15 +222,15 @@ private fun Modifier.androidx_offsetUp(drag: Float): Modifier =
 
 /** Micro : maintenir pour parler, relâcher pour envoyer, glisser vers le haut pour les mains libres. */
 @Composable
-fun MicButton(maxVoiceMs: Long, size: Int = 44, onVoice: (String) -> Unit) {
+fun MicButton(maxVoiceMs: Long, size: Int = 44, color: androidx.compose.ui.graphics.Color = M.Orange, tint: androidx.compose.ui.graphics.Color = M.Ink, onVoice: (String) -> Unit) {
     val ctx = LocalContext.current
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val send by rememberUpdatedState(onVoice)
     val s = VoiceUi.session
     val active = s != null
     Box(
-        Modifier.size(size.dp).graphicsLayer { val k = if (active && s?.locked == false) 1.35f else 1f; scaleX = k; scaleY = k }
-            .clip(CircleShape).background(if (active && s?.locked != true) M.Red else M.Orange)
+        Modifier.size(size.dp).graphicsLayer { val k = if (active && s?.locked == false) (if (size > 80) 1.1f else 1.35f) else 1f; scaleX = k; scaleY = k }
+            .clip(CircleShape).background(if (active && s?.locked != true) M.Red else color)
             .pointerInput(maxVoiceMs) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -255,20 +256,20 @@ fun MicButton(maxVoiceMs: Long, size: Int = 44, onVoice: (String) -> Unit) {
             },
         contentAlignment = Alignment.Center
     ) {
-        Icon(if (s?.locked == true) Icons.AutoMirrored.Filled.Send else Icons.Filled.Mic, null, tint = if (active && s?.locked != true) M.Sand else M.Ink)
+        Icon(if (s?.locked == true) Icons.AutoMirrored.Filled.Send else Icons.Filled.Mic, null, modifier = Modifier.size((size / 2).dp), tint = if (active && s?.locked != true) M.Sand else tint)
     }
 }
 
 /** Bouton photo de la zone de rédaction. */
 @Composable
-fun PhotoButton(imageMaxDim: Int = 1024, onImage: (String) -> Unit) {
+fun PhotoButton(imageMaxDim: Int = 1280, maxBytes: Int = com.maigus.margey.features.Photos.MAX_BYTES, onImage: (String) -> Unit) {
     val ctx = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) ImageUtils.downscaleAndSaveToAppFiles(ctx, uri, imageMaxDim, 75)?.let(onImage)
+        if (uri != null) scope.launch {
+            val app = ctx.applicationContext
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.maigus.margey.features.Photos.compress(app, uri, imageMaxDim, maxBytes) }?.let(onImage)
+        }
     }
     Icon(Icons.Filled.Image, null, tint = M.Muted, modifier = Modifier.size(40.dp).clickable { pick.launch("image/*") }.padding(8.dp))
 }
-
-/** Seulement le micro (alertes vocales). */
-@Composable
-fun MediaButtonsVoiceOnly(maxVoiceMs: Long, onVoice: (String) -> Unit) = MicButton(maxVoiceMs, 48, onVoice)

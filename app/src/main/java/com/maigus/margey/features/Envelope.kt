@@ -33,6 +33,7 @@ object Envelope {
             "sm" -> com.maigus.margey.salon.SalonTata.onMedia(h, body, senderPeerID, senderNick)
             "av" -> Alerts.onVoice(h, body)
             "c" -> Courier.onCourier(h, body)
+            "cp" -> Courier.onCourierPart(h, body)
         }
         return true
     }

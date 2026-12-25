@@ -109,7 +109,7 @@ fun Composer(extra: @Composable () -> Unit = {}, maxVoiceMs: Long = 0L, onVoice:
             AyField(text, Ay.C04, Modifier.weight(1f), onKeyboard = { showKeyboard = !showKeyboard }) { showKeyboard = true }
             if (VoiceUi.session == null) extra()
             // Comme WhatsApp : micro tant que le champ est vide, flèche d'envoi dès qu'on écrit
-            if (onVoice != null && text.isBlank()) MicButton(maxVoiceMs, 48, onVoice)
+            if (onVoice != null && text.isBlank()) MicButton(maxVoiceMs, 48, onVoice = onVoice)
             else Box(
                 Modifier.size(48.dp).clip(CircleShape).background(M.Orange).clickable {
                     val t = text.trim()
@@ -217,7 +217,7 @@ fun ChatScreen(viewModel: ChatViewModel, peerID: String, title: String, onBack: 
             AyText(fill(Ay.N22, nom = title), size = 15.sp, color = M.Muted2, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
         }
         Composer(
-            extra = { PhotoButton(1024) { path -> viewModel.sendImageNote(peerID, null, path) } },
+            extra = { PhotoButton { path -> viewModel.sendImageNote(peerID, null, path) } },
             maxVoiceMs = 60_000L, onVoice = { path -> viewModel.sendVoiceNote(peerID, null, path) }
         ) { viewModel.sendMessage(it) }
     }
@@ -324,7 +324,7 @@ fun SalonScreen(viewModel: ChatViewModel, channel: String, onBack: () -> Unit) {
                 AyText(if (tata.isExcluded(channel, myFp)) fill(Ay.T03, nom = nickname) else Ay.S14, size = 19.sp, color = M.Muted, modifier = Modifier.weight(1f))
             }
             else -> Composer(
-                extra = { PhotoButton(720) { tata.sendMedia(channel, nickname, "image", it) } },
+                extra = { PhotoButton(1024, 60_000) { tata.sendMedia(channel, nickname, "image", it) } },
                 maxVoiceMs = 30_000L, onVoice = { tata.sendMedia(channel, nickname, "audio", it) }
             ) { tata.send(channel, nickname, it) }
         }

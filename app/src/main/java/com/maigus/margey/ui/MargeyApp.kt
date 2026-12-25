@@ -113,24 +113,7 @@ fun MargeyApp(viewModel: ChatViewModel) {
             com.maigus.margey.features.Alerts.attach(viewModel.meshServiceFacade)
             com.maigus.margey.features.Courier.attach(viewModel.meshServiceFacade)
         }
-        // Messages différés et alertes : à chaque téléphone qui apparaît à portée
-        val ctx = androidx.compose.ui.platform.LocalContext.current
-        val peersNow by viewModel.connectedPeers.collectAsStateWithLifecycle()
-        LaunchedEffect(peersNow) {
-            com.maigus.margey.features.PendingOutbox.onPeers(ctx, viewModel.meshServiceFacade, peersNow, viewModel.nickname.value)
-            if (peersNow.isNotEmpty()) {
-                com.maigus.margey.features.Alerts.onPeersChanged()
-                com.maigus.margey.salon.SalonDirectory.onPeersChanged()
-                com.maigus.margey.features.Courier.onPeersChanged(viewModel.nickname.value)
-            }
-        }
-        // Facteurs : chaque message en attente pour un absent est confié aux autres téléphones
-        val chatsNow by viewModel.privateChats.collectAsStateWithLifecycle()
-        LaunchedEffect(chatsNow, peersNow) {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                com.maigus.margey.features.PendingOutbox.courierize(peersNow, viewModel.nickname.value)
-            }
-        }
+        // Messages différés, alertes et relais : voir features/Veille.kt (marche aussi écran éteint)
         val nickname by viewModel.nickname.collectAsStateWithLifecycle()
         if (nickname.isBlank() || PseudoStore.needsSetup(viewModel)) {
             PseudoScreen(viewModel) { PseudoStore.markDone(viewModel) ; go(Route.Discussions) }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Mentions de Margey en trois langues : AYNEHA (songhay traduit par Mahamadou Issiaka MAIGA - MAIGUS,
 // transcrit en AYNEHA, police Ayneha Pro, plan 16 U+10FF7C-U+10FFDD), français, anglais.
+// Mentions mises à jour le 24 décembre 2026 d'après le lexique 04.
 // Fichier généré à partir du tableau des mentions : ne pas modifier le songhay sans validation de l'auteur.
 // [n] = nombre, [nom] = pseudo (dans T01, le premier [nom] fait entrer le second).
 package com.maigus.margey.text
@@ -97,8 +98,8 @@ object Ay {
     /** G20 - Aucun résultat - No results - ceeciro si */
     private val G20_ = arrayOf("\uDBFF\uDF93\uDBFF\uDFA3\uDBFF\uDF93\uDBFF\uDF9E\uDBFF\uDF8F\uDBFF\uDF9F \uDBFF\uDF90\uDBFF\uDF9E", "Aucun r\u00E9sultat", "No results")
     val G20: String get() = G20_[Lang.current]
-    /** B01 - Tout reste sur le téléphone - Everything stays on your phone - talfono ra a kul ga cĩdi */
-    private val B01_ = arrayOf("\uDBFF\uDF8C\uDBFF\uDF9C\uDBFF\uDFBE\uDBFF\uDF89\uDBFF\uDF9F\uDBFF\uDF8D\uDBFF\uDF9F \uDBFF\uDF8F\uDBFF\uDF9C \uDBFF\uDF9C \uDBFF\uDF99\uDBFF\uDFA0\uDBFF\uDFBE \uDBFF\uDF98\uDBFF\uDF9C \uDBFF\uDF93\uDBFF\uDFA7\uDBFF\uDF8B\uDBFF\uDF9E", "Tout reste sur le t\u00E9l\u00E9phone", "Everything stays on your phone")
+    /** B01 - Tout reste sur le téléphone - Everything stays on your phone - talfono ra kul ga cĩdi */
+    private val B01_ = arrayOf("\uDBFF\uDF8C\uDBFF\uDF9C\uDBFF\uDFBE\uDBFF\uDF89\uDBFF\uDF9F\uDBFF\uDF8D\uDBFF\uDF9F \uDBFF\uDF8F\uDBFF\uDF9C \uDBFF\uDF99\uDBFF\uDFA0\uDBFF\uDFBE \uDBFF\uDF98\uDBFF\uDF9C \uDBFF\uDF93\uDBFF\uDFA7\uDBFF\uDF8B\uDBFF\uDF9E", "Tout reste sur le t\u00E9l\u00E9phone", "Everything stays on your phone")
     val B01: String get() = B01_[Lang.current]
     /** B02 - Sans Internet - No Internet - dadaara si */
     private val B02_ = arrayOf("\uDBFF\uDF8B\uDBFF\uDF9C\uDBFF\uDF8B\uDBFF\uDFA1\uDBFF\uDF8F\uDBFF\uDF9C \uDBFF\uDF90\uDBFF\uDF9E", "Sans Internet", "No Internet")
@@ -247,8 +248,8 @@ object Ay {
     /** C16 - Raccrocher - Hang up - caaro ma key */
     private val C16_ = arrayOf("\uDBFF\uDF93\uDBFF\uDFA1\uDBFF\uDF8F\uDBFF\uDF9F \uDBFF\uDF88\uDBFF\uDF9C \uDBFF\uDF99\uDBFF\uDF9D\uDBFF\uDFCC", "Raccrocher", "Hang up")
     val C16: String get() = C16_[Lang.current]
-    /** C17 - Haut-parleur - Speaker - djĩde-beero */
-    private val C17_ = arrayOf("\uDBFF\uDF95\uDBFF\uDFA7\uDBFF\uDF8B\uDBFF\uDF9D-\uDBFF\uDF86\uDBFF\uDFA3\uDBFF\uDF8F\uDBFF\uDF9F", "Haut-parleur", "Speaker")
+    /** C17 - Haut-parleur - Speaker - mãdidji */
+    private val C17_ = arrayOf("\uDBFF\uDF88\uDBFF\uDFA2\uDBFF\uDF8B\uDBFF\uDF9E\uDBFF\uDF95\uDBFF\uDF9E", "Haut-parleur", "Speaker")
     val C17: String get() = C17_[Lang.current]
     /** C18 - Micro coupé - Muted - mikuro dũba */
     private val C18_ = arrayOf("\uDBFF\uDF88\uDBFF\uDF9E\uDBFF\uDF99\uDBFF\uDFA0\uDBFF\uDF8F\uDBFF\uDF9F \uDBFF\uDF8B\uDBFF\uDFAC\uDBFF\uDF86\uDBFF\uDF9C", "Micro coup\u00E9", "Muted")
@@ -259,11 +260,11 @@ object Ay {
     /** C20 - Réponses rapides - Quick replies - tuuruyã cahãte */
     private val C20_ = arrayOf("\uDBFF\uDF8C\uDBFF\uDFAB\uDBFF\uDF8F\uDBFF\uDFA0\uDBFF\uDF97\uDBFF\uDFA2 \uDBFF\uDF93\uDBFF\uDF9C\uDBFF\uDF9A\uDBFF\uDFA2\uDBFF\uDF8C\uDBFF\uDF9D", "R\u00E9ponses rapides", "Quick replies")
     val C20: String get() = C20_[Lang.current]
-    /** C21 - Bonjour - Hello - ni ga saabu */
-    private val C21_ = arrayOf("\uDBFF\uDF8D\uDBFF\uDF9E \uDBFF\uDF98\uDBFF\uDF9C \uDBFF\uDF90\uDBFF\uDFA1\uDBFF\uDF86\uDBFF\uDFA0", "Bonjour", "Hello")
+    /** C21 - Bonjour - Hello - kani baani */
+    private val C21_ = arrayOf("\uDBFF\uDF99\uDBFF\uDF9C\uDBFF\uDF8D\uDBFF\uDF9E \uDBFF\uDF86\uDBFF\uDFA1\uDBFF\uDF8D\uDBFF\uDF9E", "Bonjour", "Hello")
     val C21: String get() = C21_[Lang.current]
-    /** C22 - Bonne journée - Have a good day - waato ma boori */
-    private val C22_ = arrayOf("\uDBFF\uDF8A\uDBFF\uDFA1\uDBFF\uDF8C\uDBFF\uDF9F \uDBFF\uDF88\uDBFF\uDF9C \uDBFF\uDF86\uDBFF\uDFA8\uDBFF\uDF8F\uDBFF\uDF9E", "Bonne journ\u00E9e", "Have a good day")
+    /** C22 - Au revoir - Goodbye - waato ma boori */
+    private val C22_ = arrayOf("\uDBFF\uDF8A\uDBFF\uDFA1\uDBFF\uDF8C\uDBFF\uDF9F \uDBFF\uDF88\uDBFF\uDF9C \uDBFF\uDF86\uDBFF\uDFA8\uDBFF\uDF8F\uDBFF\uDF9E", "Au revoir", "Goodbye")
     val C22: String get() = C22_[Lang.current]
     /** C23 - Merci - Thank you - foofo */
     private val C23_ = arrayOf("\uDBFF\uDF89\uDBFF\uDFA8\uDBFF\uDF89\uDBFF\uDF9F", "Merci", "Thank you")
@@ -271,8 +272,8 @@ object Ay {
     /** C24 - J'arrive - I'm coming - ay go ka */
     private val C24_ = arrayOf("\uDBFF\uDF9C\uDBFF\uDFCC \uDBFF\uDF98\uDBFF\uDF9F \uDBFF\uDF99\uDBFF\uDF9C", "J'arrive", "I'm coming")
     val C24: String get() = C24_[Lang.current]
-    /** C25 - Attends un peu - Wait a moment - batu keyna */
-    private val C25_ = arrayOf("\uDBFF\uDF86\uDBFF\uDF9C\uDBFF\uDF8C\uDBFF\uDFA0 \uDBFF\uDF99\uDBFF\uDF9D\uDBFF\uDFCC\uDBFF\uDF8D\uDBFF\uDF9C", "Attends un peu", "Wait a moment")
+    /** C25 - Attends un peu - Wait a moment - batu kayna */
+    private val C25_ = arrayOf("\uDBFF\uDF86\uDBFF\uDF9C\uDBFF\uDF8C\uDBFF\uDFA0 \uDBFF\uDF99\uDBFF\uDF9C\uDBFF\uDFCC\uDBFF\uDF8D\uDBFF\uDF9C", "Attends un peu", "Wait a moment")
     val C25: String get() = C25_[Lang.current]
     /** C26 - Je n'ai pas compris - I didn't understand - ay mana faham */
     private val C26_ = arrayOf("\uDBFF\uDF9C\uDBFF\uDFCC \uDBFF\uDF88\uDBFF\uDF9C\uDBFF\uDF8D\uDBFF\uDF9C \uDBFF\uDF89\uDBFF\uDF9C\uDBFF\uDF9A\uDBFF\uDF9C\uDBFF\uDFB2", "Je n'ai pas compris", "I didn't understand")
@@ -406,8 +407,8 @@ object Ay {
     /** E09 - Confidentialité - Privacy - sutura */
     private val E09_ = arrayOf("\uDBFF\uDF90\uDBFF\uDFA0\uDBFF\uDF8C\uDBFF\uDFA0\uDBFF\uDF8F\uDBFF\uDF9C", "Confidentialit\u00E9", "Privacy")
     val E09: String get() = E09_[Lang.current]
-    /** E10 - Effacement automatique - Auto-delete - nga bõ se tuusuyã */
-    private val E10_ = arrayOf("\uDBFF\uDFBC\uDBFF\uDF98\uDBFF\uDF9C \uDBFF\uDF86\uDBFF\uDFA9 \uDBFF\uDF90\uDBFF\uDF9D \uDBFF\uDF8C\uDBFF\uDFAB\uDBFF\uDF90\uDBFF\uDFA0\uDBFF\uDF97\uDBFF\uDFA2", "Effacement automatique", "Auto-delete")
+    /** E10 - Effacement automatique - Auto-delete - ŋga bõ se tuusuyã */
+    private val E10_ = arrayOf("\uDBFF\uDFD2\uDBFF\uDF98\uDBFF\uDF9C \uDBFF\uDF86\uDBFF\uDFA9 \uDBFF\uDF90\uDBFF\uDF9D \uDBFF\uDF8C\uDBFF\uDFAB\uDBFF\uDF90\uDBFF\uDFA0\uDBFF\uDF97\uDBFF\uDFA2", "Effacement automatique", "Auto-delete")
     val E10: String get() = E10_[Lang.current]
     /** E11 - Jamais - Never - abada */
     private val E11_ = arrayOf("\uDBFF\uDF9C\uDBFF\uDF86\uDBFF\uDF9C\uDBFF\uDF8B\uDBFF\uDF9C", "Jamais", "Never")
@@ -421,8 +422,8 @@ object Ay {
     /** E14 - Thème - Theme - furari */
     private val E14_ = arrayOf("\uDBFF\uDF89\uDBFF\uDFA0\uDBFF\uDF8F\uDBFF\uDF9C\uDBFF\uDF8F\uDBFF\uDF9E", "Th\u00E8me", "Theme")
     val E14: String get() = E14_[Lang.current]
-    /** E15 - Automatique / Clair / Sombre - Automatic / Light / Dark - nga-bõ / kaarey / bibi */
-    private val E15_ = arrayOf("\uDBFF\uDFBC\uDBFF\uDF98\uDBFF\uDF9C-\uDBFF\uDF86\uDBFF\uDFA9 / \uDBFF\uDF99\uDBFF\uDFA1\uDBFF\uDF8F\uDBFF\uDF9D\uDBFF\uDFCC / \uDBFF\uDF86\uDBFF\uDF9E\uDBFF\uDF86\uDBFF\uDF9E", "Automatique / Clair / Sombre", "Automatic / Light / Dark")
+    /** E15 - Automatique / Clair / Sombre - Automatic / Light / Dark - ŋga-bõ / kaarey / bibi */
+    private val E15_ = arrayOf("\uDBFF\uDFD2\uDBFF\uDF98\uDBFF\uDF9C-\uDBFF\uDF86\uDBFF\uDFA9 / \uDBFF\uDF99\uDBFF\uDFA1\uDBFF\uDF8F\uDBFF\uDF9D\uDBFF\uDFCC / \uDBFF\uDF86\uDBFF\uDF9E\uDBFF\uDF86\uDBFF\uDF9E", "Automatique / Clair / Sombre", "Automatic / Light / Dark")
     val E15: String get() = E15_[Lang.current]
     /** E16 - Taille du texte - Text size - hãtum bõ */
     private val E16_ = arrayOf("\uDBFF\uDF9A\uDBFF\uDFA2\uDBFF\uDF8C\uDBFF\uDFA0\uDBFF\uDFB2 \uDBFF\uDF86\uDBFF\uDFA9", "Taille du texte", "Text size")
@@ -595,8 +596,8 @@ object Ay {
     /** N09 - Envoyer l'alerte aux téléphones proches ? - Send the alert to nearby phones? - taashiyã sãba talfon maanãte se */
     private val N09_ = arrayOf("\uDBFF\uDF8C\uDBFF\uDFA1\uDBFF\uDF92\uDBFF\uDF9E\uDBFF\uDF97\uDBFF\uDFA2 \uDBFF\uDF90\uDBFF\uDFA2\uDBFF\uDF86\uDBFF\uDF9C \uDBFF\uDF8C\uDBFF\uDF9C\uDBFF\uDFBE\uDBFF\uDF89\uDBFF\uDF9F\uDBFF\uDFBC \uDBFF\uDF88\uDBFF\uDFA1\uDBFF\uDF8D\uDBFF\uDFA2\uDBFF\uDF8C\uDBFF\uDF9D \uDBFF\uDF90\uDBFF\uDF9D", "Envoyer l'alerte aux t\u00E9l\u00E9phones proches ?", "Send the alert to nearby phones?")
     val N09: String get() = N09_[Lang.current]
-    /** N10 - Apprendre l'AYNEHA - Learn AYNEHA - A TRADUIRE */
-    private val N10_ = arrayOf("Apprendre l'AYNEHA", "Apprendre l'AYNEHA", "Learn AYNEHA")
+    /** N10 - Apprendre AYNEHA - Learn AYNEHA - A TRADUIRE */
+    private val N10_ = arrayOf("Apprendre AYNEHA", "Apprendre AYNEHA", "Learn AYNEHA")
     val N10: String get() = N10_[Lang.current]
     /** N11 - Alphabet - Alphabet - A TRADUIRE */
     private val N11_ = arrayOf("Alphabet", "Alphabet", "Alphabet")
@@ -631,8 +632,8 @@ object Ay {
     /** N21 - ouverte - open - A TRADUIRE */
     private val N21_ = arrayOf("ouverte", "ouverte", "open")
     val N21: String get() = N21_[Lang.current]
-    /** N22 - En attente : remis dès que [nom] sera à portée - Waiting: delivered as soon as [nom] is in range - baabuyã : ga too zaa [nom] maanãdi */
-    private val N22_ = arrayOf("\uDBFF\uDF86\uDBFF\uDFA1\uDBFF\uDF86\uDBFF\uDFA0\uDBFF\uDF97\uDBFF\uDFA2 : \uDBFF\uDF98\uDBFF\uDF9C \uDBFF\uDF8C\uDBFF\uDFA8 \uDBFF\uDF91\uDBFF\uDFA1 [nom] \uDBFF\uDF88\uDBFF\uDFA1\uDBFF\uDF8D\uDBFF\uDFA2\uDBFF\uDF8B\uDBFF\uDF9E", "En attente : remis d\u00E8s que [nom] sera \u00E0 port\u00E9e", "Waiting: delivered as soon as [nom] is in range")
+    /** N22 - En attente : remis dès que [nom] sera à portée - Waiting: delivered as soon as [nom] is in range - baabuyã : ga too zaa [nom] manãdi */
+    private val N22_ = arrayOf("\uDBFF\uDF86\uDBFF\uDFA1\uDBFF\uDF86\uDBFF\uDFA0\uDBFF\uDF97\uDBFF\uDFA2 : \uDBFF\uDF98\uDBFF\uDF9C \uDBFF\uDF8C\uDBFF\uDFA8 \uDBFF\uDF91\uDBFF\uDFA1 [nom] \uDBFF\uDF88\uDBFF\uDF9C\uDBFF\uDF8D\uDBFF\uDFA2\uDBFF\uDF8B\uDBFF\uDF9E", "En attente : remis d\u00E8s que [nom] sera \u00E0 port\u00E9e", "Waiting: delivered as soon as [nom] is in range")
     val N22: String get() = N22_[Lang.current]
     /** N23 - Pris en charge - Help is here - faaba */
     private val N23_ = arrayOf("\uDBFF\uDF89\uDBFF\uDFA1\uDBFF\uDF86\uDBFF\uDF9C", "Pris en charge", "Help is here")
@@ -646,8 +647,8 @@ object Ay {
     /** S16 - Code du salon - Room code - shiifa kɔdo */
     private val S16_ = arrayOf("\uDBFF\uDF92\uDBFF\uDFA6\uDBFF\uDF89\uDBFF\uDF9C \uDBFF\uDF99\uDBFF\uDFAA\uDBFF\uDF8B\uDBFF\uDF9F", "Code du salon", "Room code")
     val S16: String get() = S16_[Lang.current]
-    /** S17 - Rejoindre avec un code - Join with a code - ka ceekɔr nda kɔdo */
-    private val S17_ = arrayOf("\uDBFF\uDF99\uDBFF\uDF9C \uDBFF\uDF93\uDBFF\uDFA3\uDBFF\uDF99\uDBFF\uDFAA\uDBFF\uDFC0 \uDBFF\uDFBC\uDBFF\uDF8B\uDBFF\uDF9C \uDBFF\uDF99\uDBFF\uDFAA\uDBFF\uDF8B\uDBFF\uDF9F", "Rejoindre avec un code", "Join with a code")
+    /** S17 - Rejoindre avec un code - Join with a code - ka ceekɔr ŋda kɔdo */
+    private val S17_ = arrayOf("\uDBFF\uDF99\uDBFF\uDF9C \uDBFF\uDF93\uDBFF\uDFA3\uDBFF\uDF99\uDBFF\uDFAA\uDBFF\uDFC0 \uDBFF\uDFD2\uDBFF\uDF8B\uDBFF\uDF9C \uDBFF\uDF99\uDBFF\uDFAA\uDBFF\uDF8B\uDBFF\uDF9F", "Rejoindre avec un code", "Join with a code")
     val S17: String get() = S17_[Lang.current]
     /** S18 - Créé par [nom] - Created by [nom] - [nom] ka feeri */
     private val S18_ = arrayOf("[nom] \uDBFF\uDF99\uDBFF\uDF9C \uDBFF\uDF89\uDBFF\uDFA3\uDBFF\uDF8F\uDBFF\uDF9E", "Cr\u00E9\u00E9 par [nom]", "Created by [nom]")

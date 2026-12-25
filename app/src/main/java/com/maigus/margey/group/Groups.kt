@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Margey - groupes privés : invitation par QR, chiffrement AES-256-GCM, liste des membres Tata-Set
 // (100 maximum, 80 pour tous puis marge de l'administrateur), messages conservés sans limite de durée.
+// Chaque message est aussi confié, fermé, au relais (Relais.kt) : un membre absent le reçoit plus tard,
+// par n'importe quel téléphone Margey qui l'a croisé (7 jours).
 // Concepteur et créateur : Mahamadou Issiaka MAIGA (MAIGUS)
 package com.maigus.margey.group
 
@@ -84,10 +86,12 @@ object GroupStore {
     private val rnd = SecureRandom()
     private var mesh: MeshService? = null
     private var myFp: String = ""
-    private val lastLedgerSent = mutableMapOf<String, Long>()
-    private val pendingLedger = mutableSetOf<String>()
+    private val lastLedgerSent = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val pendingLedger = java.util.Collections.synchronizedSet(mutableSetOf<String>())
     /** Groupes rejoints dont on attend encore la première liste complète (pas d'avis pour l'historique). */
     private val awaitingFirstLedger = mutableSetOf<String>()
+    /** Messages effacés par leur auteur : ils ne reviennent pas s'ils arrivent plus tard. */
+    private val deleted = LinkedHashSet<String>()
 
     // ---------- Démarrage et enregistrement ----------
 
@@ -120,6 +124,7 @@ object GroupStore {
                     val m = GroupMessage(o.getString("id"), o.getString("g"), o.getString("f"), o.getString("s"), o.getString("t"), o.getLong("ts"), o.optBoolean("i", false), o.optString("m"))
                     msgs.getOrPut(m.groupId) { mutableListOf() } += m
                 }
+                root.optJSONArray("deleted")?.let { a -> for (i in 0 until a.length()) deleted += a.getString(i) }
                 _groups.value = gs
                 _messages.value = msgs
             }
@@ -162,6 +167,7 @@ object GroupStore {
                 })
             }
         })
+        root.put("deleted", JSONArray().apply { deleted.toList().takeLast(500).forEach { put(it) } })
         try {
             val tmp = File(f.parentFile, "$FILE.tmp")
             tmp.writeText(root.toString())
@@ -187,6 +193,76 @@ object GroupStore {
         String(c.doFinal(all, 12, all.size - 12), Charsets.UTF_8)
     } catch (_: Exception) { null }
 
+    private fun sealBytes(keyB64: String, plain: ByteArray): ByteArray {
+        val nonce = ByteArray(12).also { rnd.nextBytes(it) }
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(Base64.decode(keyB64, Base64.NO_WRAP), "AES"), GCMParameterSpec(128, nonce))
+        return nonce + c.doFinal(plain)
+    }
+
+    /** Confie au relais un message fermé avec la clé du groupe : [meta], puis les octets de la photo ou du vocal. */
+    private fun carry(g: Group, id: String, meta: JSONObject, bytes: ByteArray = ByteArray(0)) =
+        com.maigus.margey.features.Courier.publish(id, com.maigus.margey.features.Relais.GROUP_TAG + g.id,
+            sealBytes(g.key, (meta.toString() + "\n").toByteArray(Charsets.UTF_8) + bytes))
+
+    /** Message de groupe apporté par le relais (le même message reçu deux fois n'apparaît qu'une fois). */
+    fun onItem(gid: String, id: String, body: ByteArray) {
+        val g = group(gid) ?: return
+        val plain = try {
+            val c = Cipher.getInstance("AES/GCM/NoPadding")
+            c.init(Cipher.DECRYPT_MODE, SecretKeySpec(Base64.decode(g.key, Base64.NO_WRAP), "AES"), GCMParameterSpec(128, body, 0, 12))
+            c.doFinal(body, 12, body.size - 12)
+        } catch (_: Exception) { return }
+        val (o, bytes) = com.maigus.margey.features.Envelope.split(plain) ?: return
+        val fp = o.optString("f")
+        when (o.optString("k")) {
+            "m" -> {
+                if (o.optString("i") != id || g.view[fp]?.active == false) return
+                val type = o.optString("y")
+                val text = if (type.isBlank()) o.optString("t") else {
+                    if (has(gid, id) || id in deleted) return
+                    com.maigus.margey.features.MediaFiles.save(id, type, bytes) ?: return
+                }
+                incoming(g, GroupMessage(id, gid, fp, o.optString("s"), text, o.optLong("ts", System.currentTimeMillis()), media = type))
+                if (o.optString("h").let { it.isNotBlank() && it != TataSet.hash(g.ledger) }) {
+                    sendLedger(gid)
+                    // L'auteur est peut-être hors de portée : la liste lui est aussi portée par le relais
+                    val now = System.currentTimeMillis()
+                    if (now - (lastLedgerCarried[gid] ?: 0L) > 10 * 60_000L) { lastLedgerCarried[gid] = now; carryLedger(group(gid) ?: g) }
+                }
+            }
+            "d" -> applyDelete(gid, o.optString("i"), fp, o.optString("g"))
+            "L" -> commit(g, TataSet.merge(g.rules, g.ledger, TataSet.fromJson(o.optJSONArray("l"))), notify = gid !in awaitingFirstLedger)
+        }
+    }
+
+    private fun has(gid: String, id: String) = _messages.value[gid]?.any { it.id == id } == true
+
+    /** Message reçu d'un autre : affiché une seule fois, avec une notification. */
+    private fun incoming(g: Group, m: GroupMessage) {
+        if (m.fingerprint == me()) { addMessage(m); return }
+        if (addMessage(m)) com.maigus.margey.features.Avis.group(g.id, g.name, m.sender, m.media, m.text)
+    }
+
+    /** Effacement signé par l'auteur du message, même s'il arrive avant le message lui-même. */
+    private fun applyDelete(gid: String, id: String, fp: String, sig: String) {
+        if (!com.maigus.margey.features.Relais.validId(id) || !TataKeys.verify(fp, "del|$gid|$id", sig)) return
+        val m = _messages.value[gid]?.firstOrNull { it.id == id }
+        if (m != null && m.fingerprint != fp) return
+        if (m == null) { synchronized(this) { early["$id|$fp"] = System.currentTimeMillis() }; saveLater(); return }
+        synchronized(this) { deleted += id }
+        com.maigus.margey.features.Courier.relais?.forget(id)
+        removeMessage(gid, id)
+    }
+    /** Effacements arrivés avant leur message : « message|auteur ». */
+    private val early = LinkedHashMap<String, Long>()
+
+    /** Un téléphone apparaît : la liste des membres est redonnée (au plus toutes les 20 secondes par groupe). */
+    fun onPeersChanged(newcomer: Boolean) {
+        val now = System.currentTimeMillis()
+        _groups.value.forEach { g -> if (newcomer || now - (lastLedgerSent[g.id] ?: 0L) > 120_000) sendLedger(g.id) }
+    }
+
     // ---------- Liste des membres (Tata-Set) ----------
 
     fun group(id: String) = _groups.value.firstOrNull { it.id == id }
@@ -201,7 +277,7 @@ object GroupStore {
         if (TataSet.hash(next) != TataSet.hash(g.ledger)) sendLedger(gid, force = true)
     }
 
-    private fun commit(g: Group, next: Map<String, Member>, notify: Boolean) {
+    @Synchronized private fun commit(g: Group, next: Map<String, Member>, notify: Boolean) {
         val old = g.view
         val updated = g.copy(ledger = next)
         if (notify) TataSet.events(old, updated.view).forEach { addInfo(g.id, infoText(it)) }
@@ -235,8 +311,14 @@ object GroupStore {
         }
         val g = group(gid) ?: return
         lastLedgerSent[gid] = now
-        sendRaw(g, JSONObject().apply { put("k", "L"); put("l", TataSet.toJson(g.ledger)); put("h", TataSet.hash(g.ledger)) })
+        sendRaw(g, ledgerJson(g))
+        // Arrivée, départ ou retrait décidé ici : confié aussi au relais, pour les membres hors de portée
+        if (force) carryLedger(g)
     }
+
+    private val lastLedgerCarried = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private fun ledgerJson(g: Group) = JSONObject().apply { put("k", "L"); put("l", TataSet.toJson(g.ledger)); put("h", TataSet.hash(g.ledger)) }
+    private fun carryLedger(g: Group) = carry(g, UUID.randomUUID().toString(), ledgerJson(g))
 
     // ---------- Actions ----------
 
@@ -302,6 +384,9 @@ object GroupStore {
         awaitingFirstLedger += inv.id
         saveLater()
         sendLedger(inv.id, force = true)
+        // Messages de ce groupe déjà transportés par ce téléphone (il ne pouvait pas les lire)
+        val r = com.maigus.margey.features.Courier.relais
+        r?.withTag(com.maigus.margey.features.Relais.GROUP_TAG + inv.id)?.forEach { x -> r.body(x.id)?.let { onItem(inv.id, x.id, it) } }
         return true
     }
 
@@ -314,6 +399,7 @@ object GroupStore {
         sendRaw(g, JSONObject().apply {
             put("k", "m"); put("i", id); put("f", myFingerprint); put("s", myNickname); put("t", text); put("ts", now)
             put("h", TataSet.hash(g.ledger))
+            carry(g, id, this)
         })
     }
 
@@ -324,12 +410,7 @@ object GroupStore {
         val now = System.currentTimeMillis()
         val fp = me()
         addMessage(GroupMessage(id, g.id, fp, myNickname, path, now, media = type))
-        val meta = JSONObject().apply { put("i", id); put("f", fp); put("s", myNickname); put("ts", now); put("y", type) }
-        val plain = (meta.toString() + "\n").toByteArray(Charsets.UTF_8) + bytes
-        val nonce = ByteArray(12).also { rnd.nextBytes(it) }
-        val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(Base64.decode(g.key, Base64.NO_WRAP), "AES"), GCMParameterSpec(128, nonce))
-        com.maigus.margey.features.Envelope.send(mesh, JSONObject().apply { put("k", "gm"); put("g", g.id) }, nonce + c.doFinal(plain))
+        carry(g, id, JSONObject().apply { put("k", "m"); put("i", id); put("f", fp); put("s", myNickname); put("ts", now); put("y", type) }, bytes)
     }
 
     /** Photo ou vocal de groupe reçu (enveloppe chiffrée). */
@@ -346,8 +427,9 @@ object GroupStore {
         if (x != null && !x.active) return
         val type = meta.optString("y")
         val id = meta.optString("i")
+        if (!com.maigus.margey.features.Relais.validId(id) || has(g.id, id) || id in deleted) return
         val path = com.maigus.margey.features.MediaFiles.save(id, type, bytes) ?: return
-        addMessage(GroupMessage(id, g.id, fp, meta.optString("s"), path, meta.optLong("ts"), media = type))
+        incoming(g, GroupMessage(id, g.id, fp, meta.optString("s"), path, meta.optLong("ts"), media = type))
     }
 
     /** Effacer son propre message (chez soi et chez les autres). */
@@ -356,7 +438,11 @@ object GroupStore {
         if (m.fingerprint != me()) return
         removeMessage(g.id, messageId)
         // Ordre d'effacement signé : personne ne peut effacer le message d'un autre
-        sendRaw(g, JSONObject().apply { put("k", "d"); put("i", messageId); put("f", myFp); put("g", TataKeys.sign("del|${g.id}|$messageId")) })
+        synchronized(this) { deleted += messageId }
+        com.maigus.margey.features.Courier.relais?.forget(messageId)
+        val o = JSONObject().apply { put("k", "d"); put("i", messageId); put("f", myFp); put("g", TataKeys.sign("del|${g.id}|$messageId")) }
+        sendRaw(g, o)
+        carry(g, UUID.randomUUID().toString(), o)
     }
 
     fun leave(g: Group, meshService: MeshService, @Suppress("UNUSED_PARAMETER") myFingerprint: String, myNickname: String) {
@@ -400,14 +486,21 @@ object GroupStore {
         m.sendMessage(START + g.id + END + encrypt(g.key, o.toString()), emptyList(), null)
     }
 
-    private fun addMessage(m: GroupMessage) {
+    /** Renvoie true si le message est nouveau. */
+    @Synchronized private fun addMessage(m: GroupMessage): Boolean {
         val list = _messages.value[m.groupId].orEmpty()
-        if (list.any { it.id == m.id }) return
+        if (m.id in deleted || list.any { it.id == m.id }) return false
+        if (early.remove(m.id + "|" + m.fingerprint) != null) {
+            deleted += m.id
+            com.maigus.margey.features.Courier.relais?.forget(m.id)
+            return false
+        }
         _messages.value = _messages.value + (m.groupId to (list + m).sortedBy { it.timestamp })
         saveLater()
+        return true
     }
 
-    private fun removeMessage(gid: String, id: String) {
+    @Synchronized private fun removeMessage(gid: String, id: String) {
         val list = _messages.value[gid] ?: return
         _messages.value = _messages.value + (gid to list.filterNot { it.id == id })
         saveLater()
@@ -435,7 +528,7 @@ object GroupStore {
                 "m" -> {
                     val x = group(gid)?.view?.get(fp)
                     if (x != null && !x.active) return true // a quitté, a été exclu ou retiré
-                    addMessage(GroupMessage(o.optString("i").ifBlank { packetId }, gid, fp, o.optString("s"), o.optString("t"), o.optLong("ts", now)))
+                    incoming(g, GroupMessage(o.optString("i").ifBlank { packetId }, gid, fp, o.optString("s"), o.optString("t"), o.optLong("ts", now)))
                     if (o.optString("h") != TataSet.hash(group(gid)?.ledger ?: emptyMap())) sendLedger(gid)
                 }
                 "L" -> {
@@ -446,11 +539,7 @@ object GroupStore {
                     awaitingFirstLedger -= gid
                     if (TataSet.hash(next) != o.optString("h")) sendLedger(gid)
                 }
-                "d" -> {
-                    val id = o.optString("i")
-                    val m = _messages.value[gid]?.firstOrNull { it.id == id }
-                    if (m != null && m.fingerprint == fp && TataKeys.verify(fp, "del|$gid|$id", o.optString("g"))) removeMessage(gid, id)
-                }
+                "d" -> applyDelete(gid, o.optString("i"), fp, o.optString("g"))
             }
         } catch (_: Exception) { }
         return true
@@ -460,6 +549,7 @@ object GroupStore {
     fun wipe() {
         _groups.value = emptyList()
         _messages.value = emptyMap()
+        synchronized(this) { deleted.clear(); early.clear() }
         try { file?.delete() } catch (_: Exception) { }
     }
 }

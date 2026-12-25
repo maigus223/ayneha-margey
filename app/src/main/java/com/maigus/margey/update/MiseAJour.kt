@@ -16,7 +16,7 @@ import java.net.URL
 import java.security.MessageDigest
 
 /**
- * Margey - mise à jour depuis ayneha.org (repris d'AYNEHA Carnet). C'est la SEULE utilisation
+ * Margey - mise à jour depuis ayneha.org (repris de AYNEHA Carnet). C'est la SEULE utilisation
  * d'Internet dans Margey : jamais pour les messages, seulement quand on tire la liste vers le bas.
  *
  * Quand on tire l'écran vers le bas, l'application lit le petit fichier

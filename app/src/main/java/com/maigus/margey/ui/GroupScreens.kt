@@ -148,6 +148,11 @@ fun GroupScreen(viewModel: ChatViewModel, groupId: String, onBack: () -> Unit) {
     var deleteId by remember { mutableStateOf<String?>(null) }
     val nickname by viewModel.nickname.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { GroupStore.attach(viewModel.meshServiceFacade, myFp) }
+    // Groupe à l'écran : ses messages ne sonnent pas
+    androidx.lifecycle.compose.LifecycleStartEffect(groupId) {
+        com.maigus.margey.features.Avis.openGroup = groupId
+        onStopOrDispose { com.maigus.margey.features.Avis.openGroup = null }
+    }
     val listState = rememberLazyListState()
     LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex) }
 
@@ -234,7 +239,7 @@ fun GroupScreen(viewModel: ChatViewModel, groupId: String, onBack: () -> Unit) {
             )
             deleteId != null -> DeleteMinePanel(onDelete = { GroupStore.deleteMine(g, deleteId!!); deleteId = null }, onCancel = { deleteId = null })
             else -> Composer(
-                extra = { PhotoButton(800) { GroupStore.sendMedia(g, viewModel.nickname.value, "image", it) } },
+                extra = { PhotoButton { GroupStore.sendMedia(g, viewModel.nickname.value, "image", it) } },
                 maxVoiceMs = 60_000L, onVoice = { GroupStore.sendMedia(g, viewModel.nickname.value, "audio", it) }
             ) { GroupStore.send(g, viewModel.meshServiceFacade, myFp, viewModel.nickname.value, it) }
         }

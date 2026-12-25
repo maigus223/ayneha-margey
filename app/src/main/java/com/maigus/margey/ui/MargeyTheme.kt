@@ -129,7 +129,7 @@ object Kb {
 }
 
 /**
- * Texte de l'interface ou d'un message. S'il contient de l'AYNEHA : police AYNEHA, droite à gauche,
+ * Texte de l'interface ou d'un message. S'il contient de AYNEHA : police AYNEHA, droite à gauche,
  * taille x1,3. Sinon (français, anglais, pseudo latin) : police du téléphone, taille normale.
  */
 @Composable

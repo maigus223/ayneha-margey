@@ -2,6 +2,7 @@
 // Margey - les « facteurs » : un message privé (texte, photo, vocal) est fermé avec la clé du
 // destinataire et confié à tous les téléphones, qui le transportent sans pouvoir le lire et le
 // donnent à ceux qu'ils croisent, jusqu'à ce que le destinataire le reçoive (7 jours, 100 Mo).
+// Les messages de groupe et les alertes voyagent par le même relais (Relais.kt).
 // Concepteur et créateur : Mahamadou Issiaka MAIGA (MAIGUS)
 package com.maigus.margey.features
 
@@ -17,6 +18,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -25,80 +28,86 @@ import java.security.SecureRandom
 import java.util.Date
 
 object Courier {
-    const val KEEP_MS = 7L * 24 * 3600 * 1000            // 7 jours
-    const val MAX_BYTES = 100L * 1024 * 1024             // 100 Mo par téléphone
+    const val KEEP_MS = Relais.KEEP_MS
     private const val CARD = "\u0002MGC"                 // carte : clés Margey d'un téléphone
-    private const val INVENTORY = "\u0002MGI"            // liste des courriers qu'un téléphone porte
-    private const val WANT = "\u0002MGW"                 // demande de courriers
     private const val ACK = "\u0002MGK"                  // accusé de réception (efface le courrier partout)
-
-    private data class Stored(val id: String, val tag: String, val exp: Long, val ackHash: String, val size: Long)
 
     private var dir: File? = null
     private var mesh: MeshService? = null
     private var appCtx: Context? = null
-    private val index = mutableMapOf<String, Stored>()
-    private val acks = mutableMapOf<String, Long>()           // courriers déjà remis (id -> fin de validité)
-    private val cards = mutableMapOf<String, Pair<String, String>>() // conversation -> (clé Ed25519, clé X25519)
-    private val nicks = mutableMapOf<String, String>()
+    /** Le relais lui-même (null avant le démarrage). */
+    @Volatile var relais: Relais? = null
+        private set
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+    private val cards = java.util.concurrent.ConcurrentHashMap<String, Pair<String, String>>() // conversation -> (clé Ed25519, clé X25519)
+    private val nicks = java.util.concurrent.ConcurrentHashMap<String, String>()
     private var lastCard = 0L
-    private var lastInventory = 0L
-    private val lastServed = mutableMapOf<String, Long>()
+    private var lastFullList = 0L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val rnd = SecureRandom()
 
     fun init(ctx: Context) {
         if (dir != null) return
         appCtx = ctx.applicationContext
-        dir = File(ctx.filesDir, "margey_courier").apply { mkdirs() }
+        val d = File(ctx.filesDir, "margey_courier").apply { mkdirs() }
+        dir = d
         try {
-            val f = File(dir, "index.json")
+            // Cartes : dans leur propre fichier (avant la 1.3.0, elles étaient dans index.json)
+            val f = File(d, "cards.json").takeIf { it.exists() } ?: File(d, "index.json")
             if (f.exists()) {
                 val o = JSONObject(f.readText())
-                o.optJSONArray("items")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { x ->
-                    index[x.getString("i")] = Stored(x.getString("i"), x.getString("t"), x.getLong("e"), x.getString("h"), x.getLong("s"))
-                } }
-                o.optJSONObject("acks")?.let { a -> a.keys().forEach { acks[it] = a.getLong(it) } }
                 o.optJSONObject("cards")?.let { a -> a.keys().forEach { k -> a.getJSONArray(k).let { cards[k] = it.getString(0) to it.getString(1) } } }
                 o.optJSONObject("nicks")?.let { a -> a.keys().forEach { nicks[it] = a.getString(it) } }
             }
         } catch (_: Exception) { }
-        cleanup()
+        saveCards()
+        relais = Relais(d,
+            control = { mesh?.sendMessage(it, emptyList(), null) },
+            transmit = { h, b -> Envelope.send(mesh, h, b) },
+            forMe = { tag -> tag == Relais.ALERT_TAG || tag in myTags() || (tag.startsWith(Relais.GROUP_TAG) && com.maigus.margey.group.GroupStore.group(tag.removePrefix(Relais.GROUP_TAG)) != null) },
+            onReceived = ::received)
+        // File d'envoi : un courrier après l'autre, sans noyer la radio
+        scope.launch {
+            for (x in wake) {
+                while (true) {
+                    val n = runCatching { relais?.pump() ?: 0 }.getOrDefault(0)
+                    if (n == 0) break
+                    delay(60L + (n / 440 + 1) * 24L)          // 440 octets par paquet Bluetooth, 20 ms entre deux
+                }
+                relais?.saveIfNeeded()
+            }
+        }
+        // Morceaux perdus : redemandés vite, car deux personnes qui se croisent ne restent pas longtemps ensemble
+        scope.launch { while (true) { delay(2_000); relais?.let { r -> if (r.wanting()) runCatching { r.askMissing() } } } }
     }
+
+    fun kick() { wake.trySend(Unit) }
 
     fun attach(meshService: MeshService) { mesh = meshService }
 
     @Synchronized
-    private fun saveIndex() {
+    private fun saveCards() {
         val d = dir ?: return
         try {
             val o = JSONObject()
-            o.put("items", JSONArray().apply { index.values.forEach { put(JSONObject().apply { put("i", it.id); put("t", it.tag); put("e", it.exp); put("h", it.ackHash); put("s", it.size) }) } })
-            o.put("acks", JSONObject().apply { acks.forEach { (k, v) -> put(k, v) } })
             o.put("cards", JSONObject().apply { cards.forEach { (k, v) -> put(k, JSONArray().put(v.first).put(v.second)) } })
             o.put("nicks", JSONObject().apply { nicks.forEach { (k, v) -> put(k, v) } })
-            File(d, "index.json").writeText(o.toString())
+            val tmp = File(d, "cards.tmp"); tmp.writeText(o.toString()); tmp.renameTo(File(d, "cards.json"))
         } catch (_: Exception) { }
     }
-
-    private fun cleanup() {
-        val now = System.currentTimeMillis()
-        index.values.filter { it.exp < now || acks.containsKey(it.id) }.forEach { remove(it.id) }
-        acks.entries.removeAll { it.value < now }
-        // Place maximale : on retire les courriers les plus proches de leur fin
-        var total = index.values.sumOf { it.size }
-        index.values.sortedBy { it.exp }.forEach { s -> if (total > MAX_BYTES) { remove(s.id); total -= s.size } }
-        saveIndex()
-    }
-
-    private fun remove(id: String) { index.remove(id); File(dir, "$id.bin").delete() }
 
     private fun sha(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
     /** Code anonyme du destinataire, change chaque jour : les facteurs ne savent pas à qui est le courrier. */
     private fun tagFor(boxHex: String, day: Long) = sha("margey-tag|$boxHex|$day").take(16)
     private fun today() = System.currentTimeMillis() / 86_400_000L
-    private fun myTags(): Set<String> = (0..7).map { tagFor(TataKeys.boxPublicHex, today() - it) }.toSet()
+    @Volatile private var tagsCache: Triple<Long, String, Set<String>>? = null
+    /** Codes des 7 derniers jours, avec une marge pour les téléphones dont la date est un peu fausse. */
+    private fun myTags(): Set<String> {
+        val d = today(); val box = TataKeys.boxPublicHex
+        tagsCache?.let { if (it.first == d && it.second == box) return it.third }
+        return (-2L..9L).map { tagFor(box, d - it) }.toSet().also { tagsCache = Triple(d, box, it) }
+    }
 
     // ---------- Cartes : relier un contact à ses clés Margey ----------
 
@@ -133,32 +142,31 @@ object Courier {
         }
         inner.put("g", TataKeys.sign("courier1|$messageId|${TataKeys.publicHex}|$now|$type|$text"))
         val sealed = TataKeys.seal(box, inner.toString().toByteArray(Charsets.UTF_8))
-        val header = JSONObject().apply { put("k", "c"); put("i", messageId); put("t", tagFor(box, today())); put("e", now + KEEP_MS); put("h", sha(ackSecret)) }
-        store(header, sealed)
-        Envelope.send(mesh, header, sealed)
-        return true
+        val ok = relais?.publish(messageId, tagFor(box, today()), sealed, sha(ackSecret)) ?: false
+        kick()
+        return ok || relais?.has(messageId) == true
     }
 
-    private fun store(h: JSONObject, sealed: ByteArray) {
-        val id = h.optString("i"); if (id.isBlank() || index.containsKey(id) || acks.containsKey(id)) return
-        val exp = h.optLong("e"); if (exp < System.currentTimeMillis()) return
-        try { File(dir, "$id.bin").writeBytes(sealed) } catch (_: Exception) { return }
-        index[id] = Stored(id, h.optString("t"), exp, h.optString("h"), sealed.size.toLong())
-        cleanup()
+    /** Confie au relais un courrier de groupe ou d'alerte. */
+    fun publish(id: String, tag: String, body: ByteArray, keepMs: Long = KEEP_MS, now: Boolean = true) {
+        relais?.publish(id, tag, body, keepMs = keepMs, now = now)
+        kick()
     }
 
     // ---------- Recevoir ----------
 
-    /** Courrier reçu : pour moi, je l'ouvre ; sinon je le garde pour le transmettre. */
-    fun onCourier(h: JSONObject, sealed: ByteArray) {
-        val id = h.optString("i")
-        if (acks.containsKey(id)) return
-        if (h.optString("t") in myTags()) {
-            val plain = TataKeys.open(sealed) ?: return
-            deliver(JSONObject(String(plain, Charsets.UTF_8)))
-            return
-        }
-        store(h, sealed)
+    fun onCourier(h: JSONObject, sealed: ByteArray) { relais?.onWhole(h, sealed); kick() }
+    fun onCourierPart(h: JSONObject, part: ByteArray) { relais?.onPart(h, part); kick() }
+
+    /** Courrier complet qui intéresse ce téléphone. Renvoie true s'il faut le garder pour les autres. */
+    private fun received(it: Relais.Item, body: ByteArray): Boolean {
+        try {
+            when {
+                it.tag == Relais.ALERT_TAG -> return Alerts.onItem(it.id, body, it.exp - System.currentTimeMillis())
+                it.tag.startsWith(Relais.GROUP_TAG) -> { com.maigus.margey.group.GroupStore.onItem(it.tag.removePrefix(Relais.GROUP_TAG), it.id, body); return true }
+                else -> { TataKeys.open(body)?.let { p -> deliver(JSONObject(String(p, Charsets.UTF_8))) }; return false }
+            }
+        } catch (_: Exception) { return it.tag == Relais.ALERT_TAG || it.tag.startsWith(Relais.GROUP_TAG) }
     }
 
     private fun deliver(o: JSONObject) {
@@ -172,15 +180,15 @@ object Courier {
             "image", "audio" -> MediaFiles.save(id, type, Base64.decode(o.optString("d"), Base64.NO_WRAP)) ?: return
             else -> text
         }
-        AppStateStore.addPrivateMessage(conv, BitchatMessage(
+        val fresh = AppStateStore.addPrivateMessage(conv, BitchatMessage(
             id = id, sender = nick, content = content, timestamp = Date(ts), isPrivate = true, senderPeerID = conv,
             type = when (type) { "image" -> BitchatMessageType.Image; "audio" -> BitchatMessageType.Audio; else -> BitchatMessageType.Message }
         ))
         // Accusé : tous les facteurs effacent ce courrier
         val ack = JSONObject().apply { put("i", id); put("a", o.optString("a")) }
         mesh?.sendMessage(ACK + ack.toString(), emptyList(), null)
-        acks[id] = System.currentTimeMillis() + KEEP_MS
-        saveIndex()
+        relais?.forget(id)
+        if (fresh && AppStateStore.selectedPrivateChatPeer.value != conv) Avis.message(conv, nick, type, text)
     }
 
     /** Messages de contrôle des facteurs (cartes, listes, demandes, accusés). */
@@ -190,67 +198,46 @@ object Courier {
                 val o = JSONObject(raw.removePrefix(CARD))
                 val conv = ContactDirectory.canonicalConversationId(senderPeerID).lowercase()
                 cards[conv] = o.getString("e") to o.getString("x"); nicks[conv] = o.optString("n")
-                saveIndex()
+                saveCards()
             }
             raw.startsWith(ACK) -> runCatching {
                 val o = JSONObject(raw.removePrefix(ACK)); val id = o.getString("i")
-                val s = index[id]
+                val s = relais?.item(id)
                 // Seul le vrai destinataire connaît le secret d'accusé
                 if (s == null || sha(o.getString("a")) == s.ackHash) {
-                    acks[id] = System.currentTimeMillis() + KEEP_MS; remove(id); saveIndex()
+                    if (s != null) relais?.forget(id)
                     // Si c'est mon message : il est remis
-                    runCatching { AppStateStore.updatePrivateMessageStatus(id, com.bitchat.android.model.DeliveryStatus.Delivered("", java.util.Date())) }
+                    if (s != null) runCatching { AppStateStore.updatePrivateMessageStatus(id, com.bitchat.android.model.DeliveryStatus.Delivered("", java.util.Date())) }
                 }
             }
-            raw.startsWith(INVENTORY) -> runCatching {
-                val o = JSONObject(raw.removePrefix(INVENTORY))
-                val mine = myTags()
-                val want = JSONArray()
-                val items = o.optJSONArray("c") ?: JSONArray()
-                var free = MAX_BYTES - index.values.sumOf { it.size }
-                for (i in 0 until items.length()) {
-                    val x = items.getJSONObject(i); val id = x.getString("i")
-                    if (index.containsKey(id) || acks.containsKey(id)) continue
-                    val forMe = x.optString("t") in mine
-                    if (forMe || (free > x.optLong("s") && want.length() < 20)) { want.put(id); free -= x.optLong("s") }
-                }
-                o.optJSONArray("a")?.let { a -> for (i in 0 until a.length()) { val id = a.getString(i); acks[id] = System.currentTimeMillis() + KEEP_MS; remove(id) } }
-                if (want.length() > 0) mesh?.sendMessage(WANT + JSONObject().put("w", want).toString(), emptyList(), null)
-                saveIndex()
-            }
-            raw.startsWith(WANT) -> runCatching {
-                val w = JSONObject(raw.removePrefix(WANT)).getJSONArray("w")
-                val now = System.currentTimeMillis()
-                scope.launch {
-                    for (i in 0 until w.length()) {
-                        val id = w.getString(i); val s = index[id] ?: continue
-                        if (now - (lastServed[id] ?: 0) < 60_000) continue
-                        lastServed[id] = now
-                        val bytes = runCatching { File(dir, "$id.bin").readBytes() }.getOrNull() ?: continue
-                        Envelope.send(mesh, JSONObject().apply { put("k", "c"); put("i", s.id); put("t", s.tag); put("e", s.exp); put("h", s.ackHash) }, bytes)
-                    }
-                }
-            }
+            raw.startsWith(Relais.INVENTORY) -> { runCatching { relais?.onInventory(JSONObject(raw.removePrefix(Relais.INVENTORY))) }; kick() }
+            raw.startsWith(Relais.WANT) -> { runCatching { relais?.onWant(JSONObject(raw.removePrefix(Relais.WANT))) }; kick() }
             else -> return false
         }
         return true
     }
 
-    /** Un nouveau téléphone est à portée : on annonce nos clés et la liste des courriers portés (au plus toutes les 5 minutes). */
-    fun onPeersChanged(nick: String) {
+    /** Un nouveau téléphone est à portée : clés et résumé tout de suite ; liste complète toutes les 5 minutes (anciennes versions). */
+    fun onPeersChanged(nick: String, newcomer: Boolean) {
+        if (newcomer && System.currentTimeMillis() - lastCard > 20_000) lastCard = 0L
         announce(nick)
+        val r = relais ?: return
+        r.hello()
         val now = System.currentTimeMillis()
-        if (now - lastInventory < 5 * 60_000L) return
-        lastInventory = now
-        cleanup()
-        val o = JSONObject()
-        o.put("c", JSONArray().apply { index.values.sortedByDescending { it.exp }.take(200).forEach { put(JSONObject().apply { put("i", it.id); put("t", it.tag); put("s", it.size) }) } })
-        o.put("a", JSONArray().apply { acks.keys.toList().takeLast(200).forEach { put(it) } })
-        mesh?.sendMessage(INVENTORY + o.toString(), emptyList(), null)
+        if (now - lastFullList > 5 * 60_000L) { lastFullList = now; r.cleanup(); r.listAll() }
+        kick()
+    }
+
+    /** Régulièrement, tant que des téléphones sont à portée. */
+    fun tick(hello: Boolean) {
+        val r = relais ?: return
+        if (hello) r.hello()
+        r.askMissing(); kick()
     }
 
     fun wipe() {
-        index.clear(); acks.clear(); cards.clear(); nicks.clear()
+        cards.clear(); nicks.clear()
+        relais?.wipe()
         dir?.listFiles()?.forEach { it.delete() }
     }
 }
