@@ -214,7 +214,7 @@ class PowerManager private constructor(context: Context) : LifecycleEventObserve
             .setConnectable(true).setTimeout(0).build()
         PowerMode.BALANCED -> AdvertiseSettings.Builder()
             .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
-            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
+            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH)
             .setConnectable(true).setTimeout(0).build()
         PowerMode.POWER_SAVER -> AdvertiseSettings.Builder()
             .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_POWER)
@@ -230,7 +230,7 @@ class PowerManager private constructor(context: Context) : LifecycleEventObserve
 
     fun getRSSIThreshold(): Int = when (profile.value.mode) {
         PowerMode.PERFORMANCE -> -95
-        PowerMode.BALANCED -> -85
+        PowerMode.BALANCED -> -92
         PowerMode.POWER_SAVER -> -75
         PowerMode.ULTRA_LOW_POWER -> -65
     }
@@ -303,7 +303,9 @@ internal object PowerProfileResolver {
         val mode = when {
             isBackground && batteryBand == PowerManager.BatteryBand.CRITICAL ->
                 PowerManager.PowerMode.ULTRA_LOW_POWER
-            isBackground -> PowerManager.PowerMode.POWER_SAVER
+            isBackground && batteryBand == PowerManager.BatteryBand.LOW -> PowerManager.PowerMode.POWER_SAVER
+            // Margey : téléphone en poche pendant une ronde, il doit voir les autres et être vu
+            isBackground -> PowerManager.PowerMode.BALANCED
             isCharging -> PowerManager.PowerMode.PERFORMANCE
             batteryBand == PowerManager.BatteryBand.CRITICAL ->
                 PowerManager.PowerMode.ULTRA_LOW_POWER
@@ -313,6 +315,11 @@ internal object PowerProfileResolver {
         }
 
         val ble = when {
+            // Margey : 5 secondes de recherche toutes les 15 secondes (bitchat : 1 seconde par minute)
+            isBackground && batteryBand == PowerManager.BatteryBand.NORMAL ->
+                PowerManager.BleSchedule(5_000L, 10_000L, false)
+            isBackground && batteryBand == PowerManager.BatteryBand.LOW ->
+                PowerManager.BleSchedule(3_000L, 27_000L, false)
             isBackground && hasDirectPeers ->
                 PowerManager.BleSchedule(
                     scanOnMs = 1_000L,
@@ -336,7 +343,7 @@ internal object PowerProfileResolver {
         }
 
         val announcementInterval = when {
-            isBackground && batteryBand == PowerManager.BatteryBand.NORMAL -> 60_000L
+            isBackground && batteryBand == PowerManager.BatteryBand.NORMAL -> 30_000L
             isBackground && batteryBand == PowerManager.BatteryBand.LOW -> 120_000L
             isBackground -> 300_000L
             mode == PowerManager.PowerMode.POWER_SAVER -> 60_000L

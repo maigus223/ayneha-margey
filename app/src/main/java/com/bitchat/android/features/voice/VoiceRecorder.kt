@@ -20,7 +20,8 @@ import java.util.Locale
  */
 class VoiceRecorder(
     private val context: Context,
-    private val liveTarget: LiveVoiceTarget? = null
+    private val liveTarget: LiveVoiceTarget? = null,
+    private val bitRate: Int = 20_000
 ) {
     companion object { private const val TAG = "VoiceRecorder" }
 
@@ -62,7 +63,7 @@ class VoiceRecorder(
             // Target: 16 kHz AAC @ 20 kbps ≈ 2.5 KB/sec
             // Lower sample rate and bitrate for compact, speech-optimized recordings
             rec.setAudioSamplingRate(16000)
-            rec.setAudioEncodingBitRate(20_000)
+            rec.setAudioEncodingBitRate(bitRate)
             rec.setOutputFile(file.absolutePath)
             rec.prepare()
             rec.start() 
