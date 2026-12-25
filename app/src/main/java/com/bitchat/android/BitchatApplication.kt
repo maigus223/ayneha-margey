@@ -58,6 +58,7 @@ class BitchatApplication : Application() {
         try { com.maigus.margey.salon.SalonDirectory.init(this) } catch (_: Exception) { }
         try { com.maigus.margey.salon.SalonStore.init(this) } catch (_: Exception) { }
         try { com.maigus.margey.tata.TataKeys.init(this) } catch (_: Exception) { }
+        try { com.maigus.margey.features.Avis.init(this) } catch (_: Exception) { }
         try { com.maigus.margey.group.GroupStore.init(this) } catch (_: Exception) { }
         try { com.maigus.margey.salon.SalonTata.init(this) } catch (_: Exception) { }
         try { com.maigus.margey.features.Alerts.init(this) } catch (_: Exception) { }
@@ -73,6 +74,9 @@ class BitchatApplication : Application() {
 
         // Initialize mesh service preferences
         try { com.bitchat.android.service.MeshServicePreferences.init(this) } catch (_: Exception) { }
+
+        // Margey : relais des messages et alertes, indépendant de l'écran
+        try { com.maigus.margey.features.Veille.start(this) } catch (_: Exception) { }
 
         // Proactively start the foreground service to keep mesh alive
         try { com.bitchat.android.service.MeshForegroundService.start(this) } catch (_: Exception) { }
