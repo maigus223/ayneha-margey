@@ -18,7 +18,7 @@ Voir PRIVACY_POLICY.md. Le README d'origine de bitchat est conservé dans docs/b
 
 - Code : GNU GPL v3 ou ultérieure (voir LICENSE.md). AYNEHA Margey est dérivé de bitchat-android
   (github.com/permissionlesstech/bitchat-android), lui-même sous GPL v3.
-- Police AYNEHA Pro (app/src/main/res/font/ayneha.ttf) : SIL Open Font License 1.1.
+- Police Ayneha Pro 4.0 (app/src/main/res/font/ayneha.ttf, voir OFL.txt) : SIL Open Font License 1.1.
 - Images et textes : CC BY-SA 4.0.
 
 ## Ce qui a été changé par rapport à bitchat
@@ -28,8 +28,9 @@ Voir PRIVACY_POLICY.md. Le README d'origine de bitchat est conservé dans docs/b
 - Photos et vocaux partout (privé, groupes chiffrés, salons) ; vocaux de 60 s (30 s dans les salons).
 - Facteurs : un message pour un absent est fermé avec sa clé (X25519 + AES-256-GCM) et transporté par tous
   les téléphones pendant 7 jours (100 Mo au plus par téléphone), sans qu'ils puissent le lire.
-- Alertes d'urgence écrites ou vocales, horodatées, signées, avec fin de prise en charge.
-- Partage de l'application de téléphone à téléphone, et apprentissage de l'AYNEHA (en français ou en anglais).
+- Alertes d'urgence vocales (maintenir, parler, relâcher) ou écrites, horodatées, signées, avec fin de prise en charge.
+- Relais : chaque téléphone transporte les messages fermés, les messages de groupe et les alertes jusqu'à ceux qui étaient hors de portée (7 jours au plus ; 72 heures pour les alertes).
+- Partage de l'application de téléphone à téléphone, et apprentissage de AYNEHA (en français ou en anglais).
 
 - Nom du paquet : com.maigus.aynehamargey, nom affiché : Margey.
 - Messages jamais par Internet : Nostr, Tor et les relais sont neutralisés (AppConstants.MARGEY_OFFLINE_ONLY,

@@ -14,7 +14,11 @@ Les messages sont enregistrés uniquement sur ton téléphone et sur celui de to
 
 ## Le relais (réseau maillé)
 
-Chaque téléphone AYNEHA Margey relaie automatiquement les messages des autres pour faire vivre le réseau. Un message privé relayé reste chiffré : ton téléphone le transporte sans pouvoir le lire. Si tu désactives le Bluetooth, tu deviens indisponible jusqu'à sa réactivation.
+Chaque téléphone AYNEHA Margey relaie automatiquement les messages des autres pour faire vivre le réseau. Un message privé relayé reste chiffré : ton téléphone le transporte sans pouvoir le lire. Si tu désactives le Bluetooth, tu deviens indisponible jusqu'à sa réactivation. Les messages privés et les messages de groupe ainsi transportés sont gardés 7 jours au plus.
+
+## Les alertes
+
+Une alerte, écrite ou vocale, est publique : tous les téléphones proches qui ont AYNEHA Margey la reçoivent, peuvent la lire ou l'écouter, et la transmettent à d'autres pendant 72 heures.
 
 ## Les salons
 
