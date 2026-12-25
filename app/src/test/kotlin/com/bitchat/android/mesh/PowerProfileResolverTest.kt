@@ -8,23 +8,23 @@ import org.junit.Test
 class PowerProfileResolverTest {
 
     @Test
-    fun `background normal without peers scans one second per minute`() {
+    fun `background normal scans five seconds every fifteen`() {
         val profile = resolve(battery = 80, background = true, peers = false)
 
         assertEquals(PowerManager.BatteryBand.NORMAL, profile.batteryBand)
-        assertEquals(1_000L, profile.ble.scanOnMs)
-        assertEquals(59_000L, profile.ble.scanOffMs)
+        assertEquals(5_000L, profile.ble.scanOnMs)
+        assertEquals(10_000L, profile.ble.scanOffMs)
         assertFalse(profile.ble.continuousScan)
         assertEquals(8, profile.ble.maxConnections)
-        assertEquals(60_000L, profile.meshAnnouncementIntervalMs)
+        assertEquals(30_000L, profile.meshAnnouncementIntervalMs)
     }
 
     @Test
-    fun `any direct transport peer accelerates background BLE discovery to thirty seconds`() {
+    fun `direct peers keep the background cadence`() {
         val profile = resolve(battery = 80, background = true, peers = true)
 
-        assertEquals(1_000L, profile.ble.scanOnMs)
-        assertEquals(29_000L, profile.ble.scanOffMs)
+        assertEquals(5_000L, profile.ble.scanOnMs)
+        assertEquals(10_000L, profile.ble.scanOffMs)
     }
 
     @Test
@@ -76,9 +76,9 @@ class PowerProfileResolverTest {
 
         assertEquals(PowerManager.PowerMode.PERFORMANCE, foreground.mode)
         assertTrue(foreground.ble.continuousScan)
-        assertEquals(PowerManager.PowerMode.POWER_SAVER, background.mode)
+        assertEquals(PowerManager.PowerMode.BALANCED, background.mode)
         assertFalse(background.ble.continuousScan)
-        assertEquals(59_000L, background.ble.scanOffMs)
+        assertEquals(10_000L, background.ble.scanOffMs)
     }
 
     @Test
