@@ -1,6 +1,6 @@
 # Tata-Set - méthode de comptage des membres de Margey
 
-Auteur : Mahamadou Issiaka MAIGA (MAIGUS), créateur d'AYNEHA et d'AYNEHA Margey.
+Auteur : Mahamadou Issiaka MAIGA (MAIGUS), créateur de AYNEHA et de AYNEHA Margey.
 Nom donné en hommage à sa mère, surnommée Tata.
 Première version des règles : 27 octobre 2026. Code : github.com/maigus223/ayneha-margey.
 

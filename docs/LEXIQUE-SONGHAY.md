@@ -2,7 +2,7 @@
 
 Traductions de Mahamadou Issiaka MAIGA (MAIGUS). À consulter avant toute nouvelle traduction, pour réutiliser les mêmes mots d'une application à l'autre. Ne jamais modifier ni composer une phrase songhay sans la soumettre à l'auteur.
 
-Mis à jour le 2 novembre 2026.
+Mis à jour le 24 décembre 2026 d'après le lexique 04 (LEXIQUE-GLOBAL-LATIN-SONGHAY-04-AYNEHA), qui fait foi.
 
 ## Margey (code - français - songhay)
 
@@ -28,7 +28,7 @@ Mis à jour le 2 novembre 2026.
 | G18 | Aujourd'hui | hũkuna |
 | G19 | Hier | bi |
 | G20 | Aucun résultat | ceeciro si |
-| B01 | Tout reste sur le téléphone | talfono ra a kul ga cĩdi |
+| B01 | Tout reste sur le téléphone | talfono ra kul ga cĩdi |
 | B02 | Sans Internet | dadaara si |
 | B03 | Sans compte | kabu si |
 | B05 | Commencer | shĩtin |
@@ -78,15 +78,15 @@ Mis à jour le 2 novembre 2026.
 | C14 | Appel de proximité | maanãte caari |
 | C15 | Appel en cours | caaro goo ma te |
 | C16 | Raccrocher | caaro ma key |
-| C17 | Haut-parleur | djĩde-beero |
+| C17 | Haut-parleur | mãdidji |
 | C18 | Micro coupé | mikuro dũba |
 | C19 | Appel possible seulement à portée directe | caari ga te bɔrɔ maanãtey dee se |
 | C20 | Réponses rapides (titre) | tuuruyã cahãte |
-| C21 | Salutation 1 | ni ga saabu |
-| C22 | Salutation 2 | waato ma boori |
+| C21 | Bonjour | kani baani |
+| C22 | Au revoir, à plus | waato ma boori |
 | C23 | Merci | foofo |
 | C24 | J'arrive | ay go ka |
-| C25 | Attends | batu keyna |
+| C25 | Attends | batu kayna |
 | C26 | Je n'ai pas compris | ay mana faham |
 | P03 | Code QR | biyo tõdo |
 | P04 | Bluetooth (partage et Réglages) | bulutuf |
@@ -131,12 +131,12 @@ Mis à jour le 2 novembre 2026.
 | E05 | Sauts maximum | saryã beeri |
 | E07 | Wi-Fi Direct | wiifi sohõ-sohõ |
 | E09 | Confidentialité | sutura |
-| E10 | Effacement automatique | nga bõ se tuusuyã |
+| E10 | Effacement automatique | ŋga bõ se tuusuyã |
 | E11 | Jamais | abada |
 | E12 | Verrou de l'application | margey kɔdo |
 | E13 | Effacement d'urgence | tuusuyã cahãte |
 | E14 | Thème | furari |
-| E15 | Automatique / Clair / Sombre | nga-bõ / kaarey / bibi |
+| E15 | Automatique / Clair / Sombre | ŋga-bõ / kaarey / bibi |
 | E16 | Taille du texte | hãtum bõ |
 | E17 | Sauvegarde | kãbãdo |
 | E18 | Exporter | fattãdi |
@@ -177,7 +177,7 @@ Mis à jour le 2 novembre 2026.
 | S14 | Salon complet : 500 personnes au maximum | shiifa timmãte : bɔrɔ 500 dee |
 | S15 | Salons à portée | shiifa maanãtey |
 | S16 | Code du salon | shiifa kɔdo |
-| S17 | Rejoindre avec un code | ka ceekɔr nda kɔdo |
+| S17 | Rejoindre avec un code | ka ceekɔr ŋda kɔdo |
 | S18 | Créé par [nom] | [nom] ka feeri |
 | T01 | [nom] a fait entrer [nom] | [nom] na [nom] daŋ |
 | T02 | [nom] a quitté | [nom] fatta |
@@ -198,7 +198,7 @@ Mis à jour le 2 novembre 2026.
 | N07 | Écris ce qui se passe | haya kã go mate hãtum |
 | N08 | Alerte de [nom] | [nom] taashiyano |
 | N09 | Envoyer l'alerte aux téléphones proches ? | taashiyã sãba talfon maanãte se |
-| N10 | Apprendre l'AYNEHA | (écran en français et en anglais seulement) |
+| N10 | Apprendre AYNEHA | (écran en français et en anglais seulement) |
 | N11 | Alphabet | (écran en français et en anglais seulement) |
 | N12 | Lettre du jour | (écran en français et en anglais seulement) |
 | N13 | Mot du jour | (écran en français et en anglais seulement) |
@@ -210,13 +210,14 @@ Mis à jour le 2 novembre 2026.
 | N19 | muette | (écran en français et en anglais seulement) |
 | N20 | nasale | (écran en français et en anglais seulement) |
 | N21 | ouverte | (écran en français et en anglais seulement) |
-| N22 | En attente : remis dès que [nom] sera à portée | baabuyã : ga too zaa [nom] maanãdi |
+| N22 | En attente : remis dès que [nom] sera à portée | baabuyã : ga too zaa [nom] manãdi |
 | N23 | Pris en charge | faaba |
 | N24 | Pris en charge par [nom] | [nom] ne faaba too |
 
 ## Points confirmés par l'auteur
 
-- « Tout reste sur le téléphone » (B01) = « talfono ra a kul ga cĩdi » dans Margey.
+- « Réseau » (E04) = « fawra » : un lien sans fil qui relie des gens. « shesheri » est un réseau relié par un fil de fer.
+- « Tout reste sur le téléphone » (B01) = « talfono ra kul ga cĩdi » (forme du lexique 04, comme dans Carnet).
 - « margari » désigne à la fois « Groupe » (Margey) et « Liste » (Carnet) : ce sont des notions qui n'existent pas traditionnellement en songhay ; c'est le même mot, le sens dépend du contexte.
 
 ## AYNEHA Carnet (français - songhay)
